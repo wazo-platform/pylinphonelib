@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import Mock
 
 from ..commands import (
+    AttendedTransferCommand,
     IsRingingShowingCommand,
     IsTalkingToCommand,
     RegisterStatus,
@@ -127,3 +128,35 @@ class TestIsTalkingToCommand(unittest.TestCase):
         )
         with self.assertRaises(LinphoneException):
             self.command.execute(client)
+
+
+class TestAttendedTransferCommand(unittest.TestCase):
+    def _make_client(self, status, body):
+        client = Mock()
+        client.parse_next_status_message.return_value = StatusMessage(status, body)
+        return client
+
+    def test_transfers_the_held_call_to_the_target_call(self):
+        command = AttendedTransferCommand(1, 2)
+        client = self._make_client('Ok', {'Status': 'Ok'})
+
+        command.execute(client)
+
+        client.send_data.assert_called_once_with('call-transfer 1 2')
+
+    def test_no_held_call_raises(self):
+        command = AttendedTransferCommand(None, 2)
+        client = self._make_client('Ok', {'Status': 'Ok'})
+
+        with self.assertRaises(LinphoneException):
+            command.execute(client)
+        client.send_data.assert_not_called()
+
+    def test_error_raises(self):
+        command = AttendedTransferCommand(1, 2)
+        client = self._make_client(
+            'Error', {'Status': 'Error', 'Reason': 'No call with such id.'}
+        )
+
+        with self.assertRaises(LinphoneException):
+            command.execute(client)
