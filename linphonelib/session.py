@@ -11,6 +11,7 @@ from functools import wraps
 from linphonelib.client import LinphoneClient
 from linphonelib.commands import (
     AnswerCommand,
+    AttendedTransferCommand,
     CallCommand,
     CallStatsCommand,
     CallStatusCommand,
@@ -110,6 +111,12 @@ class Session:
     @_execute
     def transfer(self, exten):
         return TransferCommand(exten)
+
+    @_execute
+    def attended_transfer(self):
+        held_call_id = self._call_id
+        self._call_id = None
+        return AttendedTransferCommand(held_call_id, self.call_stats()['Id'])
 
     @_execute
     def unregister(self):

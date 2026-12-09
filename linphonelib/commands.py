@@ -9,6 +9,24 @@ from linphonelib.exceptions import (
 )
 
 
+class AttendedTransferCommand(BaseCommand):
+    def __init__(self, call_id, target_call_id):
+        self._call_id = call_id
+        self._target_call_id = target_call_id
+
+    def handle_status_ok(self, message):
+        pass
+
+    def handle_status_error(self, message):
+        raise LinphoneException(message['Reason'])
+
+    @property
+    def command(self):
+        if self._call_id is None:
+            raise LinphoneException('No held call to transfer')
+        return f'call-transfer {self._call_id} {self._target_call_id}'
+
+
 class AnswerCommand(BaseCommand):
     command = 'answer'
 
